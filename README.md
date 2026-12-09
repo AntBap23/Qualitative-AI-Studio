@@ -1,8 +1,23 @@
 # Qualitative AI Interview Studio
 
-Qualitative AI Interview Studio is a deployed research platform for running structured qualitative workflows across studies, protocols, personas, interview guides, transcripts, simulations, and comparative analysis.
+A research application that turns an AI-assisted interview concept into a structured workflow: studies, protocols, personas, guides, simulations, transcripts, comparison, and export.
 
-The product is designed for researchers who want AI-assisted interviewing and analysis without losing methodological control.
+The project focuses on keeping research context explicit while using AI to generate and compare material. It connects a FastAPI service, a multi-page frontend, configurable storage, session authentication, and an integrated support experience.
+
+## Product and engineering highlights
+
+- Study-scoped work keeps materials and outputs organized.
+- Protocols capture shared context, interview style, consistency rules, and analysis focus.
+- Persona-conditioned simulations and stored transcripts support comparative review.
+- Structured comparison and Gioia-oriented outputs connect generation to analysis.
+- Document parsing supports text, DOCX, and PDF inputs.
+- A separate [Customer Ticket Agent](https://github.com/AntBap23/customer-ticket-agent) supports grounded help and human escalation.
+
+Start with [backend services](backend/services.py), [API routes](backend/main.py), [the storage adapter](backend/storage.py), and [the frontend](frontend/).
+
+## Research interpretation
+
+AI-generated interview responses are simulated material, not participant testimony. Comparison outputs and thematic summaries need human review; the application does not by itself establish that AI interviews are equivalent to human research.
 
 ## What It Does
 
@@ -40,6 +55,9 @@ The product is designed for researchers who want AI-assisted interviewing and an
 
 ## Local Development
 
+Copy `.env.example` to a private local `.env` and configure the required integrations before using authenticated or AI-backed flows. Local JSON storage does not remove the application's authentication requirements.
+
+
 Install:
 
 ```bash
@@ -70,6 +88,7 @@ Support ticket agent handoff context:
 ## Required Environment Variables
 
 - `OPENAI_API_KEY`
+- `CUSTOMER_AGENT_URL`, `CUSTOMER_AGENT_BRIDGE_SECRET` (optional support-agent bridge)
 - `N8N_SUPPORT_TICKET_WEBHOOK_URL` (optional; when set, support tickets are triaged by n8n)
 - `N8N_SUPPORT_TICKET_WEBHOOK_SECRET` (optional shared secret sent as `X-Support-Webhook-Secret`)
 - `N8N_SUPPORT_TICKET_TIMEOUT_SECONDS`
