@@ -15,7 +15,7 @@
           <div class="hero__copy">
             <p class="eyebrow">Comparisons</p>
             <h1>Human–AI comparison</h1>
-            <p class="hero__lede">Examine paired interviews through Catch, Miss, Strengths, and Weaknesses. Keep your interpretation connected to the excerpts.</p>
+            <p class="hero__lede">Pair reference and AI-generated interviews, then open Evaluation to apply consistent criteria and record evidence-linked judgments.</p>
           </div>
         </section>
 
@@ -27,7 +27,7 @@
             <h2>Compare transcript and simulation</h2>
             <form id="comparison-form" class="stack-form">
               <label>
-                Real transcript
+                Reference transcript
                 <select name="transcript_id" id="comparison-transcript-select" required></select>
               </label>
               <label>
@@ -38,7 +38,7 @@
                 Protocol
                 <select name="protocol_id" id="comparison-protocol-select"></select>
               </label>
-              <button class="button button--primary" type="submit">Generate comparison</button>
+              <label>Assessment<select name="assessment_mode"><option value="local">Local pairing — no external model call</option><option value="external">AI suggestions — requires source authorization</option></select></label><p class="muted-copy">AI suggestions are unreviewed. Private sources are never sent externally without a recorded authorization.</p><button class="button button--primary" type="submit">Save comparison</button>
             </form>
             <div id="comparison-output" class="message-box">No comparison generated yet.</div>
           </article>

@@ -14,12 +14,12 @@
         <section class="hero hero--detail hero--transcripts">
           <div class="hero__copy">
             <p class="eyebrow">Transcripts</p>
-            <h1>Human interview transcripts</h1>
-            <p class="hero__lede">Add anonymized source material for comparison. Check consent and remove identifying details before uploading.</p>
+            <h1>Research interviews</h1>
+            <p class="hero__lede">Add reference material for local review, or run authorized AI simulations. Record provenance and consent scope before external processing.</p>
           </div>
         </section>
 
-        <nav class="workspace-nav" data-workspace-nav></nav>
+        <nav class="workspace-nav" data-workspace-nav></nav><div class="quick-links"><a class="quick-link" href="/simulations">Run or review AI interviews</a><a class="quick-link" href="/evaluation">Import a permitted dataset</a></div>
 
         <section class="content-grid content-grid--two">
           <article class="panel-card">
@@ -44,6 +44,10 @@
                 Transcript text
                 <textarea name="content" rows="12" required></textarea>
               </label>
+              <label>Material provenance<select name="material_kind"><option value="private">Private participant material (default)</option><option value="permitted">Explicitly permitted research material</option><option value="synthetic">Synthetic material — no participant testimony</option></select></label>
+              <label>Authorization or synthetic provenance note<textarea name="permission_note" rows="3" maxlength="2000" placeholder="Record consent scope or the origin of synthetic material."></textarea></label>
+              <label><input type="checkbox" name="external_model_allowed"> I have authority to send this material to the configured external model provider.</label>
+              <p class="muted-copy">Local comparison and human review work without external model permission. Public demonstration export is blocked by default.</p>
               <button class="button button--primary" type="submit">Save transcript</button>
             </form>
             <div id="transcript-output" class="message-box">No transcript saved yet.</div>

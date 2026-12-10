@@ -1,0 +1,5 @@
+# Install alongside the existing application dependencies.
+-r requirements.txt
+httpx==0.28.1
+# Optional PostgreSQL syntax validation (no database connection).
+pglast==8.9

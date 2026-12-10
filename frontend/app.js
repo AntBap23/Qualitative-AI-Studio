@@ -1,3 +1,4 @@
+import { initEvaluation, initReport } from "/frontend/evaluation.js?v=evaluation-1";
 import "/frontend/support-widget.js?v=human-handoff-1";
 const STORAGE_KEY = "active-study-id";
 const PAGE_LABELS = {
@@ -11,7 +12,9 @@ const PAGE_LABELS = {
   "interview-guide": "Interview Guide",
   transcripts: "Transcripts",
   simulations: "Simulations",
-  comparisons: "Comparisons",
+  comparisons: "Comparison",
+  evaluation: "Evaluation",
+  report: "Report",
   settings: "Settings",
   "sign-in": "Sign In",
 };
@@ -32,25 +35,26 @@ const SETUP_NAV = [
 
 const ANALYSIS_NAV = [
   { key: "simulations", label: "Simulations", href: "/simulations", icon: "play" },
-  { key: "comparisons", label: "Comparisons", href: "/comparisons", icon: "chart" },
+  { key: "comparisons", label: "Comparison", href: "/comparisons", icon: "chart" },
+  { key: "evaluation", label: "Evaluation", href: "/evaluation", icon: "clipboard" },
+  { key: "report", label: "Report", href: "/report", icon: "file" },
   { key: "support", label: "Support", href: "/support", icon: "message" },
 ];
 
 const UTILITY_NAV = [{ key: "settings", label: "Settings", href: "/settings", icon: "gear" }];
 
 const WORKSPACE_NAV = [
-  { key: "workspace", label: "Overview", href: "/workspace" },
+  { key: "workspace", label: "Study", href: "/workspace" },
   { key: "protocol", label: "Protocol", href: "/protocol" },
-  { key: "personas", label: "Personas", href: "/personas" },
-  { key: "interview-guide", label: "Interview Guide", href: "/interview-guide" },
-  { key: "transcripts", label: "Transcripts", href: "/transcripts" },
-  { key: "simulations", label: "Simulations", href: "/simulations" },
-  { key: "comparisons", label: "Comparisons", href: "/comparisons" },
+  { key: "transcripts", label: "Interviews", href: "/transcripts" },
+  { key: "comparisons", label: "Comparison", href: "/comparisons" },
+  { key: "evaluation", label: "Evaluation", href: "/evaluation" },
+  { key: "report", label: "Report", href: "/report" },
 ];
 
-const WORKSPACE_PAGES = new Set(WORKSPACE_NAV.map((item) => item.key));
+const WORKSPACE_PAGES = new Set([...WORKSPACE_NAV.map((item) => item.key), "personas", "interview-guide", "simulations"]);
 const SETUP_PAGES = new Set(SETUP_NAV.map((item) => item.key));
-const WORKFLOW_STAGES = ["Setup", "Generate", "Evaluate"];
+const WORKFLOW_STAGES = ["Study", "Protocol", "Interviews", "Comparison", "Evaluation", "Report"];
 const PUBLIC_PAGES = new Set(["home", "sign-in"]);
 const CONSENT_PENDING = "pending";
 const CONSENT_ACCEPTED = "accepted";
@@ -107,7 +111,7 @@ function bodyReady() {
 function installPageTransitions() {
   document.addEventListener("click", async (event) => {
     const link = event.target.closest("a[href]");
-    if (!link) return;
+    if (!link || link.hasAttribute("download") || new URL(link.href, window.location.origin).pathname.startsWith("/api/")) return;
     const url = new URL(link.href, window.location.origin);
     const target = `${url.pathname}${url.search}${url.hash}`;
     if (url.origin !== window.location.origin) return;
@@ -770,9 +774,7 @@ function renderWorkspaceNav() {
 }
 
 function workflowStageIndex() {
-  if (page === "comparisons") return 2;
-  if (page === "simulations") return 1;
-  return 0;
+  return {workspace:0, protocol:1, personas:1, "interview-guide":1, transcripts:2, simulations:2, comparisons:3, evaluation:4, report:5}[page] || 0;
 }
 
 function updateWorkflowProgress(stageIndex) {
@@ -813,7 +815,7 @@ function renderPageContext() {
 
   const stageIndex = workflowStageIndex();
   const progress = el("ol", { className: "workflow-progress", attrs: { "aria-label": "Research workflow progress" } });
-  const stageHrefs = ["/workspace", "/simulations", "/comparisons"];
+  const stageHrefs = ["/workspace", "/protocol", "/transcripts", "/comparisons", "/evaluation", "/report"];
   WORKFLOW_STAGES.forEach((stage, index) => {
     const status = index < stageIndex ? "is-complete" : index === stageIndex ? "is-active" : "is-upcoming";
     const item = el("li", { className: `workflow-progress__step ${status}` });
@@ -1139,7 +1141,7 @@ async function initDashboard() {
             ? "Comparison setup"
             : "Analysis in progress";
 
-  updateWorkflowProgress(comparisons.length ? 2 : simulations.length ? 1 : 0);
+  updateWorkflowProgress(comparisons.length ? 3 : simulations.length ? 2 : 0);
 
   setNodeContent(document.getElementById("dashboard-studies-count"), state.studies.length);
   setNodeContent(document.getElementById("dashboard-assets-count"), setupAssets);
@@ -1402,7 +1404,7 @@ async function initWorkspace() {
     loadCollection("comparisons"),
   ]);
 
-  updateWorkflowProgress(comparisons.length ? 2 : simulations.length ? 1 : 0);
+  updateWorkflowProgress(comparisons.length ? 3 : simulations.length ? 2 : 0);
 
   title.textContent = currentStudy().name;
   copy.textContent = currentStudy().description || "This study is now the active workspace for protocol, asset, and comparison work.";
@@ -1431,7 +1433,10 @@ async function initWorkspace() {
   workflow.replaceChildren(
     resourceCard("1. Protocol", protocols.length ? `${protocols.length} protocol record(s) saved.` : "No protocol yet."),
     resourceCard("2. Personas and guide", personas.length && guides.length ? "Both are available." : "Prepare personas and the shared guide."),
-    resourceCard("3. Comparison work", comparisons.length ? `${comparisons.length} comparison record(s) saved.` : "No comparisons generated yet."),
+    resourceCard("3. Interviews", simulations.length ? `${simulations.length} simulation run(s) saved. Add reference interviews and compare.` : "Load permitted reference material or generate authorized simulations."),
+    resourceCard("4. Comparison", comparisons.length ? `${comparisons.length} comparison record(s) saved.` : "Pair a reference interview with a simulation."),
+    resourceCard("5. Evaluation", "Review excerpt-linked codes, apply a consistent rubric and retain independent judgments."),
+    resourceCard("6. Report", "Export evidence, limitations, reviewer notes and reproducibility metadata."),
   );
 }
 
@@ -1591,6 +1596,7 @@ async function initPersonas(signal) {
         body: JSON.stringify({
           text: String(formData.get("text") || ""),
           suggested_name: String(formData.get("suggested_name") || "").trim() || null,
+          external_model_authorized: formData.get("external_model_authorized") === "on",
         }),
       });
       const saved = await callApi("/api/personas", {
@@ -1674,6 +1680,7 @@ async function initInterviewGuide(signal) {
         body: JSON.stringify({
           text: String(formData.get("text") || ""),
           improve_with_ai: formData.get("improve_with_ai") === "on",
+          external_model_authorized: formData.get("external_model_authorized") === "on",
         }),
       });
       state.extractedQuestions = questions;
@@ -1791,6 +1798,10 @@ async function initTranscripts(signal) {
           name: String(formData.get("name") || "").trim(),
           content: String(formData.get("content") || "").trim(),
           source_type: "uploaded_or_text",
+          material_kind: String(formData.get("material_kind") || "private"),
+          permission_note: String(formData.get("permission_note") || ""),
+          external_model_allowed: formData.get("external_model_allowed") === "on",
+          public_demo_allowed: false,
           study_id: state.activeStudyId,
         }),
       });
@@ -1815,6 +1826,7 @@ function populateSelect(node, items, labelKey = "name", includeBlank = true) {
   items.forEach((item) => {
     node.appendChild(el("option", { text: item[labelKey], attrs: { value: item.id } }));
   });
+  if (items.length === 1) node.value = items[0].id;
 }
 
 async function initSimulations(signal) {
@@ -1841,7 +1853,7 @@ async function initSimulations(signal) {
       (simulation) => {
         const card = resourceCard(
           `Simulation ${simulation.id.slice(0, 8)}`,
-          `${simulation.responses.length} response(s) captured`,
+          `${simulation.responses.length} responses · ${simulation.provenance?.model || simulation.provenance?.supplied_generation_metadata?.model || "Legacy/imported model unrecorded"} · ${simulation.provenance?.prompt_version || simulation.provenance?.supplied_generation_metadata?.prompt_version || "Prompt unrecorded"}`,
           [formatDate(simulation.created_at)],
         );
         const exportsRow = el("div", { className: "meta-row" });
@@ -1878,9 +1890,14 @@ async function initSimulations(signal) {
           question_guide_id: String(formData.get("question_guide_id") || ""),
           protocol_id: String(formData.get("protocol_id") || "") || null,
           study_id: state.activeStudyId,
+          model: String(formData.get("model") || "gpt-3.5-turbo"),
+          prompt_version: String(formData.get("prompt_version") || "interview-v2"),
+          repetitions: Number(formData.get("repetitions") || 1),
+          temperature: Number(formData.get("temperature") || 0.7),
+          inputs_authorized: formData.get("inputs_authorized") === "on",
         }),
       });
-      setMessageState(output, `Simulation created with ${result.responses.length} responses.`);
+      setMessageState(output, `${result.repetitions.length} simulation run(s) saved with model, prompt, protocol and generation metadata.`);
       await refresh();
     } catch (error) {
       setMessageState(output, error.message, { error: true });
@@ -1893,22 +1910,7 @@ async function initSimulations(signal) {
 }
 
 function evidenceCoverage(item) {
-  const explicit = String(item.confidence || "").trim().toLowerCase();
-  if (["high", "medium", "low"].includes(explicit)) {
-    const score = explicit === "high" ? 90 : explicit === "medium" ? 65 : 35;
-    return { label: `${explicit[0].toUpperCase()}${explicit.slice(1)} confidence`, score, tone: explicit };
-  }
-
-  const checks = [
-    Boolean(item.real_evidence),
-    Boolean(item.ai_evidence),
-    Boolean(item.review_note),
-    Array.isArray(item.first_order_concepts) && item.first_order_concepts.length > 0,
-  ];
-  const score = Math.round((checks.filter(Boolean).length / checks.length) * 100);
-  const tone = score >= 75 ? "high" : score >= 50 ? "medium" : "low";
-  const label = tone === "high" ? "High confidence" : tone === "medium" ? "Moderate confidence" : "Limited confidence";
-  return { label, score, tone };
+  return { label: "AI suggestion · verify excerpts", score: 0, tone: "low" };
 }
 
 function buildEvidenceItems(payload) {
@@ -1956,16 +1958,16 @@ function evidenceSnippetCard(item, index, comparisonId) {
     el("span", {
       className: `confidence-badge confidence-badge--${coverage.tone}`,
       text: coverage.label,
-      attrs: { title: `${coverage.score}% evidence coverage across the real excerpt, AI excerpt, concepts, and review note.` },
+      attrs: { title: "An AI suggestion is not a confidence estimate or a human-validated finding." },
     }),
   );
 
   const snippets = el("div", { className: "evidence-card__snippets" });
   const real = el("div", { className: "evidence-snippet evidence-snippet--real" });
-  real.appendChild(el("span", { text: "Real interview evidence" }));
+  real.appendChild(el("span", { text: "AI-proposed reference excerpt · verify source" }));
   real.appendChild(el("blockquote", { text: item.real_evidence || "No real-interview excerpt was returned for this theme." }));
   const ai = el("div", { className: "evidence-snippet evidence-snippet--ai" });
-  ai.appendChild(el("span", { text: "AI interview evidence" }));
+  ai.appendChild(el("span", { text: "AI-proposed simulation excerpt · verify source" }));
   ai.appendChild(el("blockquote", { text: item.ai_evidence || "No AI-interview excerpt was returned for this theme." }));
   snippets.append(real, ai);
 
@@ -1991,6 +1993,8 @@ function evidenceSnippetCard(item, index, comparisonId) {
   } catch {
     noteStatus.textContent = "Browser storage unavailable";
   }
+  noteInput.readOnly = true;
+  noteInput.placeholder = "Open Evaluation to record a persistent, evidence-linked researcher judgment.";
   noteInput.addEventListener("input", () => {
     try {
       localStorage.setItem(storageKey, noteInput.value);
@@ -1999,7 +2003,9 @@ function evidenceSnippetCard(item, index, comparisonId) {
       noteStatus.textContent = "Could not save locally";
     }
   });
-  noteField.append(noteHeading, noteInput);
+  noteStatus.textContent = "Legacy browser note; copy into Evaluation to include in reports";
+  const evaluationLink = el("a", {className:"button button--secondary",text:"Review and code in Evaluation",attrs:{href:`/evaluation?comparison=${encodeURIComponent(comparisonId)}`}});
+  noteField.append(noteHeading, noteInput, evaluationLink);
 
   card.append(header, snippets, interpretation, noteField);
   return card;
@@ -2019,6 +2025,10 @@ function renderComparisonReport(container, payload, comparisonId = "latest") {
 
   const overview = payload.overview || {};
   const overviewBlock = el("section", { className: "comparison-overview" });
+  overviewBlock.appendChild(el("p", {className:"muted-copy",text:payload.assessment_mode === "local" ? "Local comparison pair — ready for researcher evaluation" : "AI-generated assessment — human verification required"}));
+  if (payload.validation_warnings?.length) {
+    overviewBlock.appendChild(el("p",{className:"evaluation-warning",text:`${payload.validation_warnings.length} suggested excerpt(s) failed source validation and will be excluded from evaluation codes. Review the original text before interpreting these suggestions.`}));
+  }
   overviewBlock.appendChild(el("span", { className: "panel-card__label", text: "Key takeaway" }));
   overviewBlock.appendChild(
     el("h3", { text: overview.key_takeaway || "Review the evidence themes below before drawing a conclusion." }),
@@ -2037,11 +2047,11 @@ function renderComparisonReport(container, payload, comparisonId = "latest") {
   const evidenceHeading = el("div", { className: "section-heading" });
   const evidenceHeadingCopy = el("div");
   evidenceHeadingCopy.appendChild(el("span", { className: "panel-card__label", text: "Evidence review" }));
-  evidenceHeadingCopy.appendChild(el("h3", { text: "Compare excerpts, judge confidence, and capture your interpretation" }));
+  evidenceHeadingCopy.appendChild(el("h3", { text: "Verify excerpts and capture your interpretation" }));
   evidenceHeadingCopy.appendChild(
     el("p", {
       className: "muted-copy",
-      text: "Confidence reflects evidence coverage, not statistical certainty. Researcher notes are saved only in this browser.",
+      text: "AI-generated suggestions require verification. Open Evaluation to validate excerpts, code themes and save attributed researcher judgments.",
     }),
   );
   evidenceHeading.appendChild(evidenceHeadingCopy);
@@ -2132,6 +2142,7 @@ async function initComparisons(signal) {
           await refresh(comparison.id);
         });
         card.appendChild(button);
+        card.appendChild(el("a", {className:"text-link",text:"Evaluate this comparison",attrs:{href:`/evaluation?comparison=${comparison.id}`}}));
         return card;
       },
       {
@@ -2160,9 +2171,10 @@ async function initComparisons(signal) {
           simulation_id: String(formData.get("simulation_id") || ""),
           protocol_id: String(formData.get("protocol_id") || "") || null,
           study_id: state.activeStudyId,
+          assessment_mode: String(formData.get("assessment_mode") || "local"),
         }),
       });
-      setMessageState(output, "Comparison generated successfully.");
+      setMessageState(output, "Comparison saved. Open Evaluation to define criteria, code excerpts and record judgments.");
       selectedComparisonId = result.id;
       await refresh(result.id);
     } catch (error) {
@@ -2441,6 +2453,12 @@ async function initializeCurrentPage() {
       break;
     case "comparisons":
       await initComparisons(signal);
+      break;
+    case "evaluation":
+      await initEvaluation({ state, callApi, el, signal, requireActiveStudy, populateSelect });
+      break;
+    case "report":
+      await initReport({ state, callApi, el, signal, requireActiveStudy, populateSelect });
       break;
     case "settings":
       await initSettings(signal);

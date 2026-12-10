@@ -1,4 +1,6 @@
 from collections import defaultdict, deque
+from uuid import uuid4
+import openai
 from pathlib import Path
 import time
 from urllib.parse import urlparse
@@ -51,6 +53,9 @@ from backend.services import ResearchBackendService
 from backend.support_chat import router as support_chat_router
 from backend.settings import settings
 from backend.storage import get_storage
+from backend.evaluation_routes import make_evaluation_router
+from backend.evaluation import EvaluationService
+from backend.schemas import MaterialPermissions
 
 
 app = FastAPI(title=settings.api_title, version=settings.api_version)
@@ -71,7 +76,9 @@ def get_service() -> ResearchBackendService:
     return _service_singleton
 
 
-frontend_dir = Path("frontend")
+app.include_router(make_evaluation_router(get_service))
+
+frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_dir.exists():
     app.mount("/frontend", StaticFiles(directory=str(frontend_dir)), name="frontend")
 
@@ -101,6 +108,8 @@ FRONTEND_PAGE_ROUTES = {
     "/transcripts": "transcripts.html",
     "/simulations": "simulations.html",
     "/comparisons": "comparisons.html",
+    "/evaluation": "evaluation.html",
+    "/report": "report.html",
     "/settings": "settings.html",
     "/sign-in": "sign-in.html",
 }
@@ -249,7 +258,7 @@ def _validate_upload_file(file: UploadFile) -> None:
 
 async def _read_validated_upload_bytes(file: UploadFile) -> bytes:
     _validate_upload_file(file)
-    content = await file.read()
+    content = await file.read(settings.max_upload_bytes + 1)
     if not content:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
     if len(content) > settings.max_upload_bytes:
@@ -344,7 +353,7 @@ async def enforce_authentication(request: Request, call_next):
     response = await call_next(request)
     _apply_refreshed_session_cookies(request, response)
     _apply_security_headers(request, response)
-    if path in NO_CACHE_PATHS or path.startswith("/frontend/") or path.startswith(NO_CACHE_API_PREFIXES):
+    if path in NO_CACHE_PATHS or path.startswith("/frontend/") or path.startswith("/api/"):
         _apply_no_cache_headers(response)
     return response
 
@@ -460,7 +469,9 @@ def update_privacy_consent(
 @app.get("/api/studies", response_model=list[StudyRecord])
 def list_studies(request: Request, service: ResearchBackendService = Depends(get_service)):
     context = require_authenticated_user(request)
-    return service.list_collection("studies", context.user_id)
+    owned = service.list_collection("studies", context.user_id)
+    shared = [s for s in service.storage.list_items("studies") if context.user_id in s.get("reviewer_user_ids", []) and s.get("owner_user_id") != context.user_id]
+    return owned + shared
 
 
 @app.post("/api/studies", response_model=StudyRecord)
@@ -496,7 +507,7 @@ def create_persona(payload: PersonaCreate, request: Request, service: ResearchBa
 @app.post("/api/personas/extract", response_model=PersonaRecord)
 def extract_persona(payload: PersonaExtractRequest, request: Request, service: ResearchBackendService = Depends(get_service)):
     context = require_authenticated_user(request)
-    persona = service.extract_persona(payload.text, context.user_id, payload.suggested_name)
+    persona = service.extract_persona(payload.text, context.user_id, payload.suggested_name, payload.external_model_authorized)
     return service.save_persona(persona, context.user_id)
 
 
@@ -512,7 +523,7 @@ async def extract_persona_upload(file: UploadFile = File(...), service: Research
 
 @app.post("/api/question-guides/extract", response_model=list[str])
 def extract_questions(payload: QuestionExtractRequest, service: ResearchBackendService = Depends(get_service)):
-    return service.extract_questions(payload.text, payload.improve_with_ai)
+    return service.extract_questions(payload.text, payload.improve_with_ai, payload.external_model_authorized)
 
 
 @app.post("/api/question-guides/extract-upload", response_model=UploadTextResponse)
@@ -552,7 +563,8 @@ def list_question_guides(
 @app.post("/api/transcripts", response_model=TranscriptRecord)
 def create_transcript(payload: TranscriptCreate, request: Request, service: ResearchBackendService = Depends(get_service)):
     context = require_authenticated_user(request)
-    return service.save_transcript(payload.name, payload.content, context.user_id, payload.source_type, payload.study_id)
+    return service.save_transcript(payload.name, payload.content, context.user_id, payload.source_type, payload.study_id,
+        **{k: getattr(payload, k) for k in MaterialPermissions.model_fields})
 
 
 @app.post("/api/transcripts/extract-upload", response_model=UploadTextResponse)
@@ -575,13 +587,13 @@ def list_transcripts(request: Request, study_id: str | None = None, service: Res
 def create_simulation(payload: SimulationRequest, request: Request, service: ResearchBackendService = Depends(get_service)):
     context = require_authenticated_user(request)
     try:
-        return service.run_simulation(
-            payload.persona_id,
-            payload.question_guide_id,
-            context.user_id,
-            payload.protocol_id,
-            payload.study_id,
-        )
+        batch_id = str(uuid4())
+        records = []
+        for repetition in range(payload.repetitions):
+            records.append(service.run_simulation(payload.persona_id, payload.question_guide_id, context.user_id,
+                payload.protocol_id, payload.study_id,
+                {**payload.model_dump(), "batch_id": batch_id, "repetition": repetition + 1}))
+        return {**records[0], "repetitions": [{"id": r["id"], "provenance": r["provenance"]} for r in records]}
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -621,6 +633,7 @@ def create_comparison(payload: ComparisonRequest, request: Request, service: Res
             context.user_id,
             payload.protocol_id,
             payload.study_id,
+            payload.assessment_mode,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -662,3 +675,34 @@ def export_simulation(
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Export file not found.")
     return FileResponse(file_path, filename=file_path.name)
+
+
+@app.patch("/api/transcripts/{transcript_id}/permissions", response_model=TranscriptRecord)
+def update_transcript_permissions(transcript_id: str, payload: MaterialPermissions, request: Request, service=Depends(get_service)):
+    user_id = require_authenticated_user(request).user_id
+    record = service.get_item("transcripts", transcript_id, user_id)
+    record.update(payload.model_dump())
+    return service.storage.upsert_item("transcripts", record)
+
+
+@app.patch("/api/simulations/{simulation_id}/permissions")
+def update_simulation_permissions(simulation_id: str, payload: MaterialPermissions, request: Request, service=Depends(get_service)):
+    user_id = require_authenticated_user(request).user_id
+    record = service.get_item("simulations", simulation_id, user_id)
+    record.update(payload.model_dump())
+    return service.storage.upsert_item("simulations", record)
+
+
+@app.exception_handler(ValueError)
+async def handle_research_validation(_: Request, exc: ValueError):
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(PermissionError)
+async def handle_research_permission(_: Request, exc: PermissionError):
+    return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+
+@app.exception_handler(openai.OpenAIError)
+async def handle_model_error(_: Request, exc: openai.OpenAIError):
+    return JSONResponse(status_code=503, content={"detail": "External assessment could not complete. Check model access and API configuration. Saved runs remain available."})

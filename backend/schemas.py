@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from typing import Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class StudyBase(BaseModel):
@@ -16,6 +16,7 @@ class StudyCreate(StudyBase):
 
 class StudyRecord(StudyBase):
     id: str
+    reviewer_user_ids: list[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 
@@ -56,6 +57,7 @@ class PersonaCreate(PersonaBase):
 
 
 class PersonaExtractRequest(BaseModel):
+    external_model_authorized: bool = False
     text: str
     suggested_name: str | None = None
 
@@ -68,6 +70,7 @@ class PersonaRecord(PersonaBase):
 
 
 class QuestionExtractRequest(BaseModel):
+    external_model_authorized: bool = False
     text: str
     improve_with_ai: bool = False
 
@@ -87,14 +90,28 @@ class QuestionGuideRecord(BaseModel):
     updated_at: datetime
 
 
-class TranscriptCreate(BaseModel):
-    name: str
-    content: str
+class MaterialPermissions(BaseModel):
+    material_kind: Literal["private", "permitted", "synthetic"] = "private"
+    permission_note: str = Field("", max_length=2000)
+    external_model_allowed: bool = False
+    public_demo_allowed: bool = False
+
+    @model_validator(mode="after")
+    def require_permission_record(self):
+        if (self.material_kind == "permitted" or self.external_model_allowed or self.public_demo_allowed) and not self.permission_note.strip():
+            raise ValueError("Record the authorization or synthetic provenance before allowing reuse.")
+        return self
+
+
+class TranscriptCreate(MaterialPermissions):
+    name: str = Field(..., min_length=1, max_length=160)
+    content: str = Field(..., min_length=1, max_length=1000000)
     source_type: str = "text"
     study_id: str | None = None
 
 
-class TranscriptRecord(BaseModel):
+class TranscriptRecord(MaterialPermissions):
+    provenance: dict[str, Any] = Field(default_factory=dict)
     id: str
     name: str
     content: str
@@ -109,16 +126,24 @@ class SimulationRequest(BaseModel):
     question_guide_id: str
     protocol_id: str | None = None
     study_id: str | None = None
+    model: str = Field("gpt-3.5-turbo", min_length=1, max_length=120)
+    prompt_version: Literal["interview-v1", "interview-v2"] = "interview-v2"
+    temperature: float = Field(0.7, ge=0, le=2)
+    max_answer_tokens: int = Field(500, ge=50, le=4000)
+    repetitions: int = Field(1, ge=1, le=5)
+    inputs_authorized: bool = False
 
 
 class SimulationResponse(BaseModel):
     id: str
-    persona_id: str
-    question_guide_id: str
+    persona_id: str | None = None
+    question_guide_id: str | None = None
     protocol_id: str | None = None
     study_id: str | None = None
     responses: list[dict[str, Any]]
     created_at: datetime
+    provenance: dict[str, Any] = Field(default_factory=dict)
+    repetitions: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class GioiaAnalysisRequest(BaseModel):
@@ -133,6 +158,7 @@ class GioiaAnalysisResponse(BaseModel):
     protocol_id: str | None = None
     study_id: str | None = None
     markdown: str
+    payload: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
 
 
@@ -141,6 +167,7 @@ class ComparisonRequest(BaseModel):
     simulation_id: str
     protocol_id: str | None = None
     study_id: str | None = None
+    assessment_mode: Literal["local", "external"] = "local"
 
 
 class ComparisonResponse(BaseModel):

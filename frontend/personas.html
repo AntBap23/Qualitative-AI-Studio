@@ -44,6 +44,7 @@
                 Persona text
                 <textarea name="text" rows="10" required></textarea>
               </label>
+              <label><input type="checkbox" name="external_model_authorized"> I authorize sending this source text to the configured model for AI extraction. Leave unchecked to retain and prepare it locally.</label>
               <button class="button button--primary" type="submit">Extract persona</button>
             </form>
             <div id="persona-output" class="message-box">No persona created yet.</div>

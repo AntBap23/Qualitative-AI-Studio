@@ -240,7 +240,21 @@ def get_client() -> openai.OpenAI:
     return openai.OpenAI(api_key=api_key)
 
 
+def require_legacy_external_authorization(source_path: Path) -> None:
+    """Legacy single-user workflow: require explicit sidecar consent before model use."""
+    from backend.schemas import MaterialPermissions
+    permission_path = source_path.with_suffix(source_path.suffix + ".permissions.json")
+    try:
+        permissions = MaterialPermissions.model_validate_json(permission_path.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as exc:
+        raise ValueError("Record source authorization in a .permissions.json sidecar, or use the authenticated study Evaluation workspace for local review.") from exc
+    if not permissions.external_model_allowed or not permissions.permission_note.strip():
+        raise ValueError("External model use is not authorized for this source.")
+
+
 def run_comparison(ai_file: Path) -> str:
+    require_legacy_external_authorization(REAL_TRANSCRIPT_PATH)
+    require_legacy_external_authorization(ai_file)
     real_transcript = safe_read_text(REAL_TRANSCRIPT_PATH)
     ai_responses = load_ai_interview(ai_file)
     ai_text = "\n".join([f"Q: {item['question']}\nA: {item['answer']}" for item in ai_responses])
@@ -289,6 +303,8 @@ def run_comparison(ai_file: Path) -> str:
 
 
 def run_structured_comparison(ai_file: Path) -> dict[str, Any] | None:
+    require_legacy_external_authorization(REAL_TRANSCRIPT_PATH)
+    require_legacy_external_authorization(ai_file)
     real_transcript = safe_read_text(REAL_TRANSCRIPT_PATH)
     ai_responses = load_ai_interview(ai_file)
     ai_text = "\n".join([f"Q: {item['question']}\nA: {item['answer']}" for item in ai_responses])
@@ -363,6 +379,7 @@ def run_structured_comparison(ai_file: Path) -> dict[str, Any] | None:
 
 
 def run_real_interview_analysis() -> str:
+    require_legacy_external_authorization(REAL_TRANSCRIPT_PATH)
     real_transcript = safe_read_text(REAL_TRANSCRIPT_PATH)
     settings = state["study_settings"]
     prompt = f"""

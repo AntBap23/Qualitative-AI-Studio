@@ -1,0 +1,295 @@
+{
+  "method_version": "evaluation-1.0",
+  "origin": "synthetic",
+  "dataset_label": "Synthetic access-to-services fixture — no research participants",
+  "manifest_sha256": "18070b213cc334b27704931c9e899fe3613b7bd2fd7eb3c49e8796b90ae70456",
+  "theme_criteria": [
+    {
+      "name": "Travel",
+      "terms": [
+        "transport",
+        "bus"
+      ]
+    },
+    {
+      "name": "Care",
+      "terms": [
+        "childcare"
+      ]
+    },
+    {
+      "name": "Waiting",
+      "terms": [
+        "wait",
+        "weeks"
+      ]
+    }
+  ],
+  "reference_count": 1,
+  "ai_count": 2,
+  "pair_count": 2,
+  "limitations": [
+    "Synthetic fixture results validate implementation only. They do not measure AI-human equivalence or reproduce the original 28×28 study."
+  ],
+  "results": [
+    {
+      "reference": "Synthetic reference — service access",
+      "ai": "Synthetic AI fixture — version A",
+      "reference_sha256": "6e24a5c701d94bf36c0421b52631194f860c99d5a080cfc68af4d56a20645a73",
+      "ai_sha256": "2a6c933a03402fec525ad42c56851ac9ee8d62d4778b782ba44fa9f45f7b1e58",
+      "generation_metadata": {
+        "model": "fixture-only-no-model-call",
+        "prompt_version": "fixture-A",
+        "protocol_version": "synthetic-access-v1"
+      },
+      "assessment": {
+        "assessor": "deterministic_local",
+        "method_version": "evaluation-1.0",
+        "themes": [
+          {
+            "theme": "Travel",
+            "terms": [
+              "transport",
+              "bus"
+            ],
+            "reference_evidence": [
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 10,
+                "end": 179,
+                "quote": "reference, not participant testimony. I take the bus to appointments. Transport costs matter. I arrange childcare before each visit. I wait two weeks for an appointment."
+              },
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 0,
+                "end": 162,
+                "quote": "Fictional reference, not participant testimony. I take the bus to appointments. Transport costs matter. I arrange childcare before each visit. I wait two weeks fo"
+              }
+            ],
+            "ai_evidence": [
+              {
+                "source_id": "Synthetic AI fixture — version A",
+                "start": 28,
+                "end": 110,
+                "quote": "I use the bus because transport costs matter. I wait two weeks for an appointment."
+              }
+            ],
+            "missing_from_ai": false
+          },
+          {
+            "theme": "Care",
+            "terms": [
+              "childcare"
+            ],
+            "reference_evidence": [
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 44,
+                "end": 179,
+                "quote": "ny. I take the bus to appointments. Transport costs matter. I arrange childcare before each visit. I wait two weeks for an appointment."
+              }
+            ],
+            "ai_evidence": [],
+            "missing_from_ai": true
+          },
+          {
+            "theme": "Waiting",
+            "terms": [
+              "wait",
+              "weeks"
+            ],
+            "reference_evidence": [
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 75,
+                "end": 179,
+                "quote": "nts. Transport costs matter. I arrange childcare before each visit. I wait two weeks for an appointment."
+              },
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 84,
+                "end": 179,
+                "quote": "sport costs matter. I arrange childcare before each visit. I wait two weeks for an appointment."
+              }
+            ],
+            "ai_evidence": [
+              {
+                "source_id": "Synthetic AI fixture — version A",
+                "start": 28,
+                "end": 110,
+                "quote": "I use the bus because transport costs matter. I wait two weeks for an appointment."
+              }
+            ],
+            "missing_from_ai": false
+          }
+        ],
+        "criteria": {
+          "thematic_coverage": {
+            "matched_reference_themes": 2,
+            "reference_themes": 3,
+            "ratio": 0.6666666666666666
+          },
+          "missing_themes": {
+            "names": [
+              "Care"
+            ]
+          },
+          "response_specificity": {
+            "reference": {
+              "word_count": 27,
+              "numeric_detail_count": 0
+            },
+            "ai": {
+              "word_count": 15,
+              "numeric_detail_count": 0
+            }
+          },
+          "factual_consistency": {
+            "score": null,
+            "status": "human_review_required"
+          },
+          "contradictions": {
+            "score": null,
+            "status": "human_review_required"
+          }
+        },
+        "flags": []
+      }
+    },
+    {
+      "reference": "Synthetic reference — service access",
+      "ai": "Synthetic AI fixture — version B",
+      "reference_sha256": "6e24a5c701d94bf36c0421b52631194f860c99d5a080cfc68af4d56a20645a73",
+      "ai_sha256": "4917c9ccc6a020e4d587861cdb6bb50561fe75a37ffa8a159ccd57c7e42891ff",
+      "generation_metadata": {
+        "model": "fixture-only-no-model-call",
+        "prompt_version": "fixture-B",
+        "protocol_version": "synthetic-access-v1"
+      },
+      "assessment": {
+        "assessor": "deterministic_local",
+        "method_version": "evaluation-1.0",
+        "themes": [
+          {
+            "theme": "Travel",
+            "terms": [
+              "transport",
+              "bus"
+            ],
+            "reference_evidence": [
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 10,
+                "end": 179,
+                "quote": "reference, not participant testimony. I take the bus to appointments. Transport costs matter. I arrange childcare before each visit. I wait two weeks for an appointment."
+              },
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 0,
+                "end": 162,
+                "quote": "Fictional reference, not participant testimony. I take the bus to appointments. Transport costs matter. I arrange childcare before each visit. I wait two weeks fo"
+              }
+            ],
+            "ai_evidence": [
+              {
+                "source_id": "Synthetic AI fixture — version B",
+                "start": 28,
+                "end": 130,
+                "quote": "Transport costs matter when I use the bus. I arrange childcare for each appointment. I wait two weeks."
+              }
+            ],
+            "missing_from_ai": false
+          },
+          {
+            "theme": "Care",
+            "terms": [
+              "childcare"
+            ],
+            "reference_evidence": [
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 44,
+                "end": 179,
+                "quote": "ny. I take the bus to appointments. Transport costs matter. I arrange childcare before each visit. I wait two weeks for an appointment."
+              }
+            ],
+            "ai_evidence": [
+              {
+                "source_id": "Synthetic AI fixture — version B",
+                "start": 28,
+                "end": 130,
+                "quote": "Transport costs matter when I use the bus. I arrange childcare for each appointment. I wait two weeks."
+              }
+            ],
+            "missing_from_ai": false
+          },
+          {
+            "theme": "Waiting",
+            "terms": [
+              "wait",
+              "weeks"
+            ],
+            "reference_evidence": [
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 75,
+                "end": 179,
+                "quote": "nts. Transport costs matter. I arrange childcare before each visit. I wait two weeks for an appointment."
+              },
+              {
+                "source_id": "Synthetic reference — service access",
+                "start": 84,
+                "end": 179,
+                "quote": "sport costs matter. I arrange childcare before each visit. I wait two weeks for an appointment."
+              }
+            ],
+            "ai_evidence": [
+              {
+                "source_id": "Synthetic AI fixture — version B",
+                "start": 45,
+                "end": 130,
+                "quote": "atter when I use the bus. I arrange childcare for each appointment. I wait two weeks."
+              },
+              {
+                "source_id": "Synthetic AI fixture — version B",
+                "start": 54,
+                "end": 130,
+                "quote": "n I use the bus. I arrange childcare for each appointment. I wait two weeks."
+              }
+            ],
+            "missing_from_ai": false
+          }
+        ],
+        "criteria": {
+          "thematic_coverage": {
+            "matched_reference_themes": 3,
+            "reference_themes": 3,
+            "ratio": 1.0
+          },
+          "missing_themes": {
+            "names": []
+          },
+          "response_specificity": {
+            "reference": {
+              "word_count": 27,
+              "numeric_detail_count": 0
+            },
+            "ai": {
+              "word_count": 18,
+              "numeric_detail_count": 0
+            }
+          },
+          "factual_consistency": {
+            "score": null,
+            "status": "human_review_required"
+          },
+          "contradictions": {
+            "score": null,
+            "status": "human_review_required"
+          }
+        },
+        "flags": []
+      }
+    }
+  ]
+}

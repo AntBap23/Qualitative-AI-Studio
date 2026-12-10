@@ -447,3 +447,16 @@ body[data-page=home] .site-shell,body[data-page=sign-in] .site-shell { max-width
 }
 
 .message-box[role] { white-space: pre-wrap; }
+
+/* Research evaluation uses the existing notebook panels and typography. */
+.evaluation-source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-block: 1rem; }
+.evaluation-source { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30rem; overflow: auto; padding: 1.25rem; border: 1px solid var(--border-color, #d5d0c6); border-radius: .75rem; background: var(--surface-color, #faf8f3); user-select: text; font: inherit; line-height: 1.7; }
+.evaluation-source:focus { outline: 2px solid #506b63; }
+.evaluation-rubric-row { display: flex; justify-content: space-between; gap: 1rem; align-items: center; margin-bottom: .75rem; }
+.evaluation-rubric-row select { width: 8rem; }
+.evaluation-pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.65; }
+.evaluation-warning { border-left: 3px solid #a26831; padding-left: 1rem; }
+#evaluation-detail > section { margin-top: 1.5rem; }
+#evaluation-history article { border-bottom: 1px solid #ddd8ce; padding-block: 1rem; }
+#report-exports { margin-block: 1rem; }
+@media (max-width: 760px) { .evaluation-source-grid { grid-template-columns: 1fr; } }

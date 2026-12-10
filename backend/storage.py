@@ -1,4 +1,8 @@
 import json
+import os
+import re
+import fcntl
+from tempfile import NamedTemporaryFile
 import logging
 import uuid
 from abc import ABC, abstractmethod
@@ -42,16 +46,29 @@ class LocalJsonStorage(StorageAdapter):
         self.root.mkdir(parents=True, exist_ok=True)
 
     def _collection_path(self, collection: str) -> Path:
-        path = self.root / f"{collection}.json"
-        if not path.exists():
-            path.write_text("[]", encoding="utf-8")
-        return path
+        if not re.fullmatch(r"[a-z_]+", collection):
+            raise ValueError("Invalid storage collection.")
+        return self.root / f"{collection}.json"
 
     def _read(self, collection: str) -> list[dict[str, Any]]:
-        return json.loads(self._collection_path(collection).read_text(encoding="utf-8"))
+        path = self._collection_path(collection)
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
 
     def _write(self, collection: str, items: list[dict[str, Any]]) -> None:
-        self._collection_path(collection).write_text(json.dumps(items, indent=2), encoding="utf-8")
+        with NamedTemporaryFile("w", encoding="utf-8", dir=self.root, delete=False) as file:
+            temporary = file.name
+            try:
+                json.dump(items, file, indent=2)
+                file.flush()
+                os.fsync(file.fileno())
+            except BaseException:
+                os.unlink(temporary)
+                raise
+        try:
+            os.replace(temporary, self._collection_path(collection))
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
 
     def list_items(self, collection: str, filters: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         items = self._read(collection)
@@ -66,24 +83,29 @@ class LocalJsonStorage(StorageAdapter):
         return None
 
     def upsert_item(self, collection: str, item: dict[str, Any]) -> dict[str, Any]:
-        items = self._read(collection)
-        timestamp = utc_now().isoformat()
-        if not item.get("id"):
-            item["id"] = str(uuid.uuid4())
-            item["created_at"] = timestamp
-        item["updated_at"] = timestamp
+        with (self.root / ".write.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                items = self._read(collection)
+                timestamp = utc_now().isoformat()
+                if not item.get("id"):
+                    item["id"] = str(uuid.uuid4())
+                    item["created_at"] = timestamp
+                item["updated_at"] = timestamp
 
-        replaced = False
-        for index, existing in enumerate(items):
-            if existing.get("id") == item["id"]:
-                item["created_at"] = existing.get("created_at", timestamp)
-                items[index] = item
-                replaced = True
-                break
-        if not replaced:
-            items.append(item)
-        self._write(collection, items)
-        return item
+                replaced = False
+                for index, existing in enumerate(items):
+                    if existing.get("id") == item["id"]:
+                        item["created_at"] = existing.get("created_at", timestamp)
+                        items[index] = item
+                        replaced = True
+                        break
+                if not replaced:
+                    items.append(item)
+                self._write(collection, items)
+                return item
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
 
 
 class SupabaseStorage(StorageAdapter):

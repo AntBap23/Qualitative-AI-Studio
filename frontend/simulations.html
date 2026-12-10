@@ -38,6 +38,8 @@
                 Protocol
                 <select name="protocol_id" id="simulation-protocol-select"></select>
               </label>
+              <details><summary>Model, prompt and repeated runs</summary><label>Model<input name="model" value="gpt-3.5-turbo" maxlength="120" required></label><label>Prompt template<select name="prompt_version"><option value="interview-v2">v2 — retain interview history</option><option value="interview-v1">v1 — isolated answers</option></select></label><label>Repeated runs<input type="number" name="repetitions" min="1" max="5" value="1" required></label><label>Temperature<input type="number" name="temperature" min="0" max="2" step="0.1" value="0.7" required></label></details>
+              <label><input type="checkbox" name="inputs_authorized" required> I have authority to send this persona, interview guide and protocol to the configured external model provider.</label>
               <button class="button button--primary" type="submit">Run simulation</button>
             </form>
             <div id="simulation-output" class="message-box">No simulation run yet.</div>

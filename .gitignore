@@ -29,6 +29,7 @@ wheels/
 
 # Virtual Environment
 venv/
+.venv/
 ENV/
 
 # IDE
@@ -63,3 +64,9 @@ questions/*
 !questions/.gitkeep
 backend_data/*
 !backend_data/.gitkeep
+
+# Private research material and evaluation exports
+private_data/
+datasets/private/
+data/real_interview_transcript*
+*.permissions.json

@@ -130,3 +130,34 @@ supabase/        # schema reference
 
 - Legacy prototype code remains in-repo for reference, but the deployed runtime is FastAPI + frontend pages.
 - For public repos, keep secrets out of tracked files and rotate any previously exposed keys.
+
+## Research evaluation workspace
+
+The study journey now continues through **Study → Protocol → Interviews → Comparison → Evaluation → Report**. Local comparison and human review require no external model calls. Existing AI comparison and Gioia features remain available for explicitly authorized sources.
+
+In **Evaluation**, start from a saved comparison or load the synthetic example. Define consistent thematic criteria, annotate source excerpts, create first-order concepts / second-order themes / aggregate dimensions, and record independent reviewer decisions. **Report** compares versions and exports editable Markdown/HTML plus the complete JSON evaluation record. Reviewer access is granted by the study owner to an existing authenticated user ID.
+
+Existing transcripts default to private. External comparison/Gioia requires recorded material authorization; simulation requires authorization for its input context. Public evaluation report export is blocked. Original 28-human/28-AI study data is not bundled, and no equivalence with human research is claimed.
+
+- [Current implementation audit](docs/RESEARCH_EVALUATION_AUDIT.md)
+- [Evaluation methodology and limitations](docs/EVALUATION_METHODOLOGY.md)
+- [Architecture and product decisions](docs/EVALUATION_ARCHITECTURE.md)
+- [Portfolio case study and measured synthetic findings](docs/PORTFOLIO_CASE_STUDY.md)
+- [Synthetic dataset manifest](datasets/synthetic-evaluation.json)
+
+For an existing Supabase database, review `supabase/research_evaluation_upgrade.sql` in an isolated development environment first. Fresh setup uses `supabase/schema.sql`. These changes have not been deployed or applied to a remote database.
+
+### Local verification
+
+Use your installed app environment, or create an isolated test environment with the exact packages in `docs/validation-environment.txt` (Python 3.13; this test environment does not replace the NiceGUI app requirements).
+
+```bash
+python -m unittest discover -s tests -v
+python scripts/evaluate_research.py --output docs/synthetic-evaluation-results.json
+node --check frontend/app.js
+node --check frontend/evaluation.js
+```
+
+The harness accepts synthetic or explicitly permitted manifests. Provide `--dataset` and `--themes` for authorized research material, and choose a private output path. Synthetic fixture results validate implementation behavior only. No provider call is made by the harness or the tests.
+
+See [the validation record](docs/VALIDATION.md) for the completed 35-test Python suite, nine Ticket Agent regressions, browser walkthrough and database-validation limits.

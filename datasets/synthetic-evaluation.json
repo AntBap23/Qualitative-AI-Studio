@@ -1,0 +1,10 @@
+{
+  "label": "Synthetic access-to-services fixture — no research participants",
+  "origin": "synthetic",
+  "authorization_note": "Repository-authored fictional test material. Not original research data or participant testimony.",
+  "interviews": [
+    {"name":"Synthetic reference — service access", "kind":"reference", "material_kind":"synthetic", "permission_note":"Repository-authored synthetic fixture for testing and demonstration.", "public_demo_allowed":true, "content":"Fictional reference, not participant testimony. I take the bus to appointments. Transport costs matter. I arrange childcare before each visit. I wait two weeks for an appointment.", "generation_metadata":{}},
+    {"name":"Synthetic AI fixture — version A", "kind":"ai", "material_kind":"synthetic", "permission_note":"Repository-authored synthetic fixture; not a live model response.", "public_demo_allowed":true, "content":"I use the bus because transport costs matter. I wait two weeks for an appointment.", "generation_metadata":{"model":"fixture-only-no-model-call", "prompt_version":"fixture-A", "protocol_version":"synthetic-access-v1"}},
+    {"name":"Synthetic AI fixture — version B", "kind":"ai", "material_kind":"synthetic", "permission_note":"Repository-authored synthetic fixture; not a live model response.", "public_demo_allowed":true, "content":"Transport costs matter when I use the bus. I arrange childcare for each appointment. I wait two weeks.", "generation_metadata":{"model":"fixture-only-no-model-call", "prompt_version":"fixture-B", "protocol_version":"synthetic-access-v1"}}
+  ]
+}
