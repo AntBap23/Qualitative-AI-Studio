@@ -1,6 +1,21 @@
--- Research evaluation upgrade. Review/apply to a development database before deployment.
+-- Additive research evaluation upgrade; existing research-table access is preserved.
 -- The FastAPI service uses the service-role adapter after owner/membership checks.
 -- No direct Data API grants: review attribution and append-only events are API-controlled.
+-- Preserve the existing application's access configuration. This upgrade does not
+-- enable RLS, add policies, or revoke grants on any existing research table.
+-- An installation without existing RLS needs a separately reviewed security change.
+do $$
+begin
+  if exists (
+    select 1 from pg_tables
+    where schemaname = 'public'
+      and tablename in ('studies','protocols','personas','question_guides','transcripts','simulations','gioia_analyses','comparisons')
+      and not rowsecurity
+  ) then
+    raise exception 'Existing research tables must already have RLS enabled before this additive evaluation upgrade';
+  end if;
+end $$;
+
 alter table public.studies add column if not exists reviewer_user_ids jsonb not null default '[]'::jsonb;
 alter table public.transcripts add column if not exists material_kind text not null default 'private' check (material_kind in ('private', 'permitted', 'synthetic'));
 alter table public.transcripts add column if not exists permission_note text not null default '';
@@ -82,12 +97,12 @@ create table if not exists public.evaluation_datasets (
   updated_at timestamptz not null default now()
 );
 
--- All research access goes through authenticated FastAPI ownership and membership checks.
--- Keep private transcripts inaccessible through direct browser Data API queries.
+-- Only the five new evaluation tables receive these access controls.
+-- Existing research-table RLS, policies, and grants remain unchanged.
 do $$
 declare research_table text;
 begin
-  foreach research_table in array array['studies','protocols','personas','question_guides','transcripts','simulations','gioia_analyses','comparisons','evaluations','evaluation_codes','evaluation_annotations','evaluation_reviews','evaluation_datasets'] loop
+  foreach research_table in array array['evaluations','evaluation_codes','evaluation_annotations','evaluation_reviews','evaluation_datasets'] loop
     execute format('alter table public.%I enable row level security', research_table);
     execute format('revoke all on table public.%I from anon, authenticated', research_table);
     execute format('grant select, insert, update, delete on table public.%I to service_role', research_table);

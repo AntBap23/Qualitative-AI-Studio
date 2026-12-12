@@ -47,3 +47,20 @@ An isolated localhost preview used temporary synthetic data and a test-only iden
 ## Environment notes
 
 The original workspace virtual environment and some Desktop files loaded very slowly. Dependency installation and full Agent validation were isolated in temporary directories. Early duplicate validation processes and the incomplete temporary Agent copy were stopped, then validation completed with the full fixture set. These were environment/setup issues, not application test failures in the final runs.
+
+
+## Authorized database release — December 11, 2026
+
+The user subsequently authorized release to `main` and deployment. The README was rewritten for the complete evaluation workflow, setup, privacy model and database-first deployment process.
+
+Automatic approval rejected the initial upgrade because its access-control loop also affected existing research tables. The release uses a narrower additive upgrade: existing RLS, policies and grants remain unchanged; only the five newly created evaluation tables receive service-only access controls. An explicit preflight rejects installations whose existing research tables lack RLS.
+
+Supabase migration `20261212044248_additive_research_evaluation_v1` was applied successfully. Metadata verification confirmed:
+
+- All five evaluation tables exist, have RLS enabled, and allow service-role SELECT/INSERT/UPDATE/DELETE.
+- No direct `anon` or `authenticated` grants exist on the new evaluation tables.
+- All 12 new study/transcript/simulation/Gioia columns exist.
+- The existing research-table grant fingerprint is identical before and after migration; its policy count remains unchanged.
+- No participant rows were queried or altered to perform these checks.
+
+These release checks supersede the earlier statement that the upgrade was unapplied. Original-study findings and live model quality remain unmeasured.

@@ -56,3 +56,6 @@ A subsequent study can import the original 28-reference/28-AI material only when
 See the [audit](RESEARCH_EVALUATION_AUDIT.md), [methodology](EVALUATION_METHODOLOGY.md) and [architecture decisions](EVALUATION_ARCHITECTURE.md) for implementation details and operational constraints. Nothing was deployed as part of this work.
 
 The separate Customer Ticket Agent also builds successfully and passes all **9 Node regression tests** in an isolated source copy. See the [validation record](VALIDATION.md) for commands, environment details and the limits of these checks.
+
+
+Release update (December 11, 2026): the authorized additive database upgrade was subsequently applied and its schema/permissions verified. Existing research-table access controls were preserved. This operational release adds no participant findings or live-model measurements; the findings above remain synthetic implementation validation. See the release section of the [validation record](VALIDATION.md).

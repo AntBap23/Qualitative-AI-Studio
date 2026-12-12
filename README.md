@@ -84,7 +84,7 @@ See [backend/settings.py](backend/settings.py) for all settings and [support int
 
 For a fresh Supabase database, use [supabase/schema.sql](supabase/schema.sql). For an existing installation, apply [supabase/research_evaluation_upgrade.sql](supabase/research_evaluation_upgrade.sql) **before** releasing the evaluation code. The upgrade adds evaluation records and private-by-default metadata while preserving existing research rows.
 
-Research tables are accessed through the authenticated FastAPI service-role adapter. The upgrade enables RLS and removes direct `anon`/`authenticated` table grants so clients cannot bypass excerpt validation, study permissions, or reviewer attribution. Review integrations that query tables directly before upgrading.
+Research records are accessed through the authenticated FastAPI service-role adapter. The existing-installation upgrade preserves existing study/transcript RLS, policies, and grants; it requires those research tables to already have RLS enabled. Only the five new evaluation tables receive service-only access controls, so direct clients cannot bypass excerpt validation or reviewer attribution. The fresh-database bootstrap establishes its own research-table access controls and must not be used as an existing-installation upgrade.
 
 The existing Render service builds from `main` using:
 
